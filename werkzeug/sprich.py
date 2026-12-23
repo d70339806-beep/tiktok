@@ -4,8 +4,8 @@ import os,re,difflib,hashlib,numpy as np,sherpa_onnx as s,pyworld as pw,pickle
 from scipy.signal import fftconvolve,butter,sosfilt
 H=os.path.dirname(os.path.abspath(__file__));M=H+'/modelle/stimme/';A=H+'/modelle/asr/';SR=44100
 # Sprecher-Nr, Tonhoehen-/Klangfaktor, Sprechtempo am Ende, Zittern
-VO={"E":(3,1.13,.86,0),"B":(6,.94,.78,0),"K":(8,1.5,.92,.022),"U":(9,.76,.52,0)}
-DEHN={"U":2.1}  # gedehnt sprechen
+VO={"E":(3,1.13,.86,0),"B":(6,.94,.78,0),"K":(8,1.5,.92,.022),"U":(9,.76,.52,0),"G":(9,.76,.6,0),"X":(1,1.22,.74,.008)}  # G = Günther Rosine (dieselbe Stimme wie U, nur zügiger), X = Stimme aus dem Kühlschrank
+DEHN={"U":2.1,"G":1.2}  # gedehnt sprechen
 HOCH={"K":1.35}  # zusaetzlich nur die Tonhoehe
 _t=_r=None
 def T():
@@ -53,9 +53,9 @@ def line(who,txt,takes=4):
         sc=ok*4+(.35*min(live,1.5) if who in'EK' else 0)   # verstaendlich zuerst, dann lebendig
         if best is None or sc>best[0]:best=(sc,x,align(txt,ch,len(x)/SR),t,ok,p)
     _,x,w,t,ok,p=best;print(f'{who} {len(x)/SR:4.2f}s ok={ok:.2f} f0={p.round()} | {txt} -> {t}',flush=True)
-    if who=='U':  # Hall
+    if who in 'UG':  # Hall
         h=np.random.default_rng(1).standard_normal(int(1.3*SR))*np.exp(-np.arange(int(1.3*SR))/SR*4.5);h=sosfilt(butter(2,2500,fs=SR,output='sos'),h);h/=np.sqrt((h**2).sum())
-        x=np.concatenate([x,np.zeros(SR//2)]);x=x+.35*fftconvolve(x,h)[:len(x)]
+        x=np.concatenate([x,np.zeros(SR//2)]);x=x+(.35 if who=="U" else .12)*fftconvolve(x,h)[:len(x)]
     a=np.abs(x);r=np.sqrt(np.mean(x[a>a.max()*.05]**2));x=np.tanh(x/r*.17*1.3)/1.3
     pickle.dump((x,w),open(fn,'wb'));return x,w
 def scream(who,d,top,seed=0):
