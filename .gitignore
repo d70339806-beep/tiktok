@@ -1,0 +1,11 @@
+werkzeug/modelle/
+werkzeug/env/
+__pycache__/
+a.wav
+chk.wav
+seg*.mp4
+tseg*.mp4
+l.txt
+p*.jpg
+sheet.jpg
+err.txt
