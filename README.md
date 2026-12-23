@@ -1,6 +1,8 @@
 # Obstdrama – Folgen für TikTok @obstdrama.folgen
 Alles liegt im Branch `videos`. Fertige Videos: `videos/obstdrama-NNN.mp4`, Quellen: `folgen/NNN/`.
 
+**Zuerst auch STRATEGIE.md lesen und die Erkenntnisse in der neuen Folge umsetzen.**
+
 ## Neue Folge bauen
 1. `werkzeug/setup.sh` (einmal pro Sitzung, lädt Sprachausgabe, ca. 3 Min.)
 2. `cp -r folgen/VORIGE folgen/NNN`, darin `cache/` löschen, dann anpassen:
