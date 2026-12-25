@@ -10,6 +10,7 @@ Alles liegt im Branch `videos`. Fertige Videos: `videos/obstdrama-NNN.mp4`, Quel
    - `page.html`: Zeichnung, Figuren, Orte, Kamera `CAM`, Folgennummer und Text auf Titel- und Endbild.
 3. `werkzeug/ton.sh NNN` (ca. 5 Min., im Hintergrund starten oder mit langem Timeout), dann `cd folgen/NNN && python3 r.py p ZEIT ZEIT …` für Standbilder p00.jpg …
 4. `werkzeug/video.sh NNN` rendert, mischt auf -14 LUFS und prüft Länge und Verständlichkeit.
+   Danach immer Standbilder aus dem FERTIGEN Video ansehen (beide Hälften). `page.html` muss mit `<meta charset="utf-8">` beginnen, sonst werden Umlaute zufällig kaputt gerendert (in 004 passiert und behoben).
 
 ## Feste Vorgaben
 - 1080x1920, 30 fps, immer über 61 Sekunden (Ziel 62 bis 75). Haken in den ersten 2 Sekunden, Titelbild erst nach dem Haken, am Ende Cliffhanger und eine Frage für die Kommentare.
