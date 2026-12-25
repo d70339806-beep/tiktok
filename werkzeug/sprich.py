@@ -4,9 +4,9 @@ import os,re,difflib,hashlib,numpy as np,sherpa_onnx as s,pyworld as pw,pickle
 from scipy.signal import fftconvolve,butter,sosfilt
 H=os.path.dirname(os.path.abspath(__file__));M=H+'/modelle/stimme/';A=H+'/modelle/asr/';SR=44100
 # Sprecher-Nr, Tonhoehen-/Klangfaktor, Sprechtempo am Ende, Zittern
-VO={"E":(3,1.13,.86,0),"B":(6,.94,.78,0),"K":(8,1.5,.92,.022),"U":(9,.76,.52,0),"G":(9,.76,.6,0),"X":(1,1.22,.74,.008)}  # G = Günther Rosine (dieselbe Stimme wie U, nur zügiger), X = Stimme aus dem Kühlschrank
+VO={"E":(3,1.13,.86,0),"B":(6,.94,.78,0),"K":(8,1.5,.92,.022),"U":(9,.76,.52,0),"G":(9,.76,.6,0),"X":(1,1.22,.74,.008),"R":(0,1.1,.84,0),"C":(4,1.42,.8,.01)}  # G = Günther Rosine (dieselbe Stimme wie U, nur zügiger), X = Dietmar, R = Richterin Zitrone, C = Trauben (Jury, in audio.py dreifach geschichtet)
 DEHN={"U":2.1,"G":1.2}  # gedehnt sprechen
-HOCH={"K":1.35}  # zusaetzlich nur die Tonhoehe
+HOCH={"K":1.35,"C":1.3}  # zusaetzlich nur die Tonhoehe
 _t=_r=None
 def T():
     global _t
