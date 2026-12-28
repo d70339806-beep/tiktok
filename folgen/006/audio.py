@@ -2,37 +2,89 @@ import numpy as np,json,re,sys
 sys.path.insert(0,'../../werkzeug')
 from scipy.signal import lfilter,butter,sosfilt
 from scipy.io import wavfile
-from sprich import line,scream
+from sprich import line,scream,raw as roh,trim,warp,hear,N as NN,VO,align
+import pyworld as pw,pickle,hashlib,os
 SR=44100;rng=np.random.default_rng(7)
 # who,text,Pause danach (bzw. feste Dauer ohne Text),cam,flags   *Wort* = gelb hervorgehoben, AAAAH = Schrei
 L=[("Q","Gute Nacht, kleine *NUSS!*",.25,"LOCH",{"scene":"erde","auf":1,"tgt":"E"}),
 ("E","Ich bin kein *VORRAT!*",.3,"LE",{"scene":"erde","auf":1}),
 ("Q","Doch. Du bist mein *Februar.*",.75,"LQ",{"scene":"erde","auf":1,"zu":1}),
-("T","",2.8,"",{}),
-("B","Eichhörnchen, wo ist *Erika?*",.3,"B",{"tgt":"Q"}),
-("Q","Sehr gut *vergraben.*",.35,"Q",{"tgt":"B"}),
-("B","Und in welchem *Topf?*",.45,"BQ",{"tgt":"Q"}),
-("Q","Das habe ich ... *VERGESSEN.*",.35,"Q",{"tgt":"B"}),
-("P","",3.0,"PAN",{}),
-("G","Eichhörnchen vergessen viele ihrer *Nüsse.*",.3,"G",{"tgt":"B"}),
-("K","Und daraus wachsen dann *BÄUME!*",.45,"K",{"tgt":"B"}),
+("T","",2.6,"",{}),
+("B","Eichhörnchen, wo ist *Erika?*",.25,"B",{"tgt":"Q"}),
+("Q","Sehr gut *vergraben.*",.25,"Q",{"tgt":"B"}),
+("B","Und in welchem *Topf?*",.3,"BQ",{"tgt":"Q"}),
+("Q","In einem *RUNDEN.*",.4,"Q",{"tgt":"B"}),
+("P","",2.7,"PAN",{}),
+("K","Vergessene Nüsse werden zu *BÄUMEN!*",.35,"K",{"tgt":"B"}),
 ("E","Ich will kein Baum *WERDEN!*",.75,"UE",{"scene":"erde","keim":1}),
 ("E","Hallo? Können Sie mir *helfen?*",.35,"U",{"scene":"erde","wurm":1}),
-("P","",3.9,"U",{"scene":"erde","wurm":2}),
-("B","Ich grabe nur, weil mir *langweilig* ist.",.4,"B",{"tgt":"P9","grab":1}),
+("P","",3.7,"U",{"scene":"erde","wurm":2}),
+("B","Ich grabe nur, weil mir *langweilig* ist.",.25,"B",{"tgt":"P9","grab":1,"wein":1}),
+("K","Bernd, du *weinst* ja!",.25,"K",{"tgt":"B"}),
+("B","Nein, das ist *Kondenswasser.*",.45,"B2",{"tgt":"K","wein":2}),
 ("P","",4.65,"",{"scene":"funde"}),
-("G","Die suchen sie seit drei *Jahren.*",.5,"G",{"tgt":"B"}),
-("B","Erika, ich muss dir etwas *sagen.*",.5,"L",{"tgt":"P9","liebe":1}),
-("B","Ohne dich schmeckt alles nur nach *Banane.*",.7,"L2",{"tgt":"P9","liebe":1}),
-("E","Bernd? Ich bin hier *DRÜBEN!*",.5,"E",{"tgt":"B","plopp":1}),
-("B","Das hat niemand *gehört.*",.4,"B",{"tgt":"E"}),
-("K","Ich habe alles *mitgeschrieben.*",.55,"K",{"tgt":"B","block":1}),
-("G","Und wer ist dann in *diesem* Topf?",.5,"G",{"tgt":"B"}),
-("N","Ich mag dich *auch.*",.5,"N",{"tgt":"P9"}),
-("Z","",5.2,"Z",{"tgt":"P9"})]
-SAY={"Das habe ich ... VERGESSEN.":"Das habe ich vergessen."}
+("B","Erika, ich muss dir etwas *sagen.*",.35,"L",{"tgt":"P9","liebe":1}),
+("B","Ohne dich schmeckt alles nur nach *Banane.*",.6,"L2",{"tgt":"P9","liebe":1}),
+("E","Bernd? Ich bin hier *DRÜBEN!*",.4,"E",{"tgt":"B","plopp":1}),
+("B","Das hat niemand *gehört.*",.3,"B",{"tgt":"E"}),
+("K","Ich habe alles *mitgeschrieben.*",.4,"K",{"tgt":"B","block":1}),
+("E","Und wer ist dann in *DIESEM* Topf?",.4,"E",{"tgt":"B"}),
+("N","Ich mag dich *auch.*",.55,"N",{"tgt":"P9"}),
+("P","",2.0,"SI",{"scene":"song"}),
+("S","",4.0,"S1",{"scene":"song"}),
+("S","",4.0,"S2",{"scene":"song"}),
+("F","",4.0,"S3",{"scene":"song"}),
+("F","",4.0,"S4",{"scene":"song"}),
+("B","Dann doch lieber *Erdbeere.*",.5,"BE",{"tgt":"E"}),
+("Z","",5.0,"Z",{"tgt":"P9"})]
+SAY={}
+# Eigenes Lied "Papa Frita": Silbe, Dauer in Schlägen (0,5 s), Ton. Silben mit - gehören zum nächsten Teil des Wortes.
+LIED={25:[("Ich",.5,55),("bin",.5,55),("Pa-",.5,60),("pa",.5,60),("Fri-",1,64),("ta",1,60),("und",.5,62),("ich",.5,62),("bin",.5,60),("so",.5,59),("frei,",1.8,60)],
+26:[("Al-",.5,57),("le",.5,57),("mei-",.5,60),("ne",.5,60),("Pom-",1,65),("mes",1,64),("sind",.5,62),("im-",.5,62),("mer",.5,64),("da-",.5,62),("bei!",1.8,60)],
+27:[("Pa-",.5,64),("pa",.5,64),("Fri-",1,67),("ta!",1.5,64),(None,.5,0),("Pa-",.5,62),("pa",.5,62),("Fri-",1,67),("ta!",1.5,67)],
+28:[("Au-",.5,72),("ßen",.5,71),("knus-",1,69),("prig,",1.5,67),(None,.5,0),("in-",.5,67),("nen",.5,71),("Brei!",2.2,72)]}
+GELB=("Pa-","pa","Fri-","ta","ta!","frei,","bei!","da-","Brei!")
 LEAD=.24
 def soft(t):return t[0]+t[1:].lower() if t.upper()==t and len(t)>2 else t
+def sing(who,noten,okt=0):
+    """Gesprochene Zeile auf Melodie und Takt ziehen (WORLD: Tonhöhe und Dauer je Silbe)"""
+    sy=[q for q in noten if q[0]];txt=''.join(q[0][:-1] if q[0].endswith('-') else q[0]+' ' for q in sy).strip();sid,f,_,_=VO[who]
+    fn='cache/lied_'+hashlib.md5(repr((who,noten,okt,VO[who])).encode()).hexdigest()[:10]+'.pkl'
+    if os.path.exists(fn):return pickle.load(open(fn,'rb'))
+    best=None
+    for k in range(16):
+        if k>5 and best[0]>.94:break
+        x=trim(warp(roh(txt,sid,.72/f*(1+.05*(k%3-1)),16+2*k),f,0));h,ch=hear(x);import difflib;ok=difflib.SequenceMatcher(None,NN(txt),''.join(c for c,_ in ch)).ratio()
+        if best is None or ok>best[0]:best=(ok,x,ch,h)
+    ok,x,ch,h=best;D=len(x)/SR;at={};a=NN(txt);b=''.join(c for c,_ in ch)
+    for m in difflib.SequenceMatcher(None,a,b,autojunk=False).get_matching_blocks():
+        for j in range(m.size):at[m.a+j]=ch[m.b+j][1]
+    xs=sorted(at);src=[];pz=0
+    for q in sy:src.append(float(np.interp(pz,[-1]+xs+[len(a)],[0]+[at[j] for j in xs]+[D])));pz+=len(NN(q[0]))
+    src=[max(0,v-.05) for v in src];src[0]=0
+    for j in range(1,len(src)):src[j]=max(src[j],src[j-1]+.06)
+    src.append(D);p,tt=pw.harvest(x,SR,f0_floor=60,f0_ceil=800);sp=pw.cheaptrick(x,p,tt,SR);ap=pw.d4c(x,p,tt,SR)
+    tot=sum(q[1] for q in noten)*.5;n=int(tot/.005);idx=np.zeros(n);F=np.zeros(n);G=np.zeros(n);pos=0;k=0
+    for q in noten:
+        i0=int(pos/.005);d=q[1]*.5;i1=min(n,int((pos+d)/.005));pos+=d
+        if not q[0]:continue
+        u=np.linspace(0,1,i1-i0,endpoint=False);L0=src[k+1]-src[k];kopf=min(.09,L0*.45)/d   # Anlaut nicht dehnen
+        v=np.where(u<kopf,u*d,kopf*d+(u-kopf)/(1-kopf)*(L0-kopf*d));idx[i0:i1]=(src[k]+v)/.005;F[i0:i1]=440*2**((q[2]+okt-69)/12);G[i0:i1]=1;k+=1
+    F2=np.where(F>0,F,np.interp(np.arange(n),np.where(F>0)[0],F[F>0]));w=9;F2=np.exp(np.convolve(np.pad(np.log(F2),w//2,'edge'),np.ones(w)/w,'valid'))
+    s5=np.arange(n)*.005;F2=F2*(1+.011*np.sin(2*np.pi*5.6*s5));ii=np.clip(idx.round().astype(int),0,len(p)-1);st=p[ii]>0
+    y=pw.synthesize(np.where(st,F2,0),sp[ii].copy(order='C'),ap[ii].copy(order='C'),SR);g=np.interp(np.arange(len(y))/SR,s5,np.convolve(G,np.ones(7)/7,'same'));y=y*g
+    aa=np.abs(y);y=np.tanh(y/np.sqrt(np.mean(y[aa>aa.max()*.05]**2))*.2*1.3)/1.3;print('Lied',who,round(ok,2),txt,'->',h,'| gesungen:',hear(y)[0],flush=True)
+    pickle.dump(y,open(fn,'wb'));return y
+def silben(noten):
+    o=[];pos=0;neu=True
+    for q in noten:
+        if q[0]:
+            wort=q[0].rstrip('-')
+            if neu:o.append([wort,pos,q[0] in GELB])
+            else:o[-1][0]+=wort
+            neu=not q[0].endswith('-')
+        pos+=q[1]*.5
+    return o
 parts=[];out=[];t0=0
 for w,txt,D,cam,fl in L:
     words=[];aud=[];t=LEAD;loud=None
@@ -58,10 +110,15 @@ for w,txt,D,cam,fl in L:
             assert len(ws)==len(shown),(s,ws)
             for k in tok:words.append([k[0],t+(next(it) if re.search(r'\w',k[0]) else (words[-1][1]-t+.15)),k[1]])
             t+=len(a)/SR
-            if any(q in txt for q in('VORRAT','BÄUME','WERDEN','DRÜBEN','VERGESSEN')):loud=[words[-1][1],t]
+            if any(q in txt for q in('VORRAT','BÄUMEN','WERDEN','DRÜBEN','DIESEM')):loud=[words[-1][1],t]
         if fl.get('pop'):fl=dict(fl,popt=round(t+.12,3))
         D=t+D
     if w=="T":loud=[0,1.3]
+    if len(out) in LIED:
+        no=LIED[len(out)];words=[[a,b,c] for a,b,c in silben(no)]
+        if w=='S':aud.append((0,sing('N',no)*1.05))
+        else:
+            a=sing('C',no);b=sing('N',no,-12);c=sing('E',no);n=min(map(len,(a,b,c)));v=np.interp(np.arange(n)*1.006,np.arange(n),a[:n],right=0);aud.append((0,(c[:n]*1.05+b[:n]*.3+a[:n]*.12+.03*np.concatenate([np.zeros(800),v])[:n])))
     D=round(D*30)/30
     for o,a in aud:parts.append((t0+o,a))
     s=dict(who=w,t=round(t0,4),d=round(D,4),cam=cam,words=[[a,round(t0+b,3),c] for a,b,c in words],**fl)
@@ -150,8 +207,8 @@ for n in range(int(T/.42)+1):
     if n%4==2:
         for e,q in((0,1),(.21,.45),(.42,.25)):add(unten,n*.42+e,marimba([76,75,72,71][(n//4)%4]),.3*q)
 zg=np.zeros(N);zu=np.zeros(N)
-zone(zg,S[4],E(6),1);zone(zg,S[8],E(10),1);zone(zg,S[14],E(16),1);zone(zg,S[20],E(21),1)
-zone(zu,S[0],E(2)-.5,1.05);zone(zu,S[11],E(13),1.05)
+zone(zg,S[4],E(6),1);zone(zg,S[8],E(9),1);zone(zg,S[13],E(16),1);zone(zg,S[20],E(21),1)
+zone(zu,S[0],E(2)-.5,1.05);zone(zu,S[10],E(12),1.05)
 mus+=garten*glatt(zg)+unten*glatt(zu)
 def schaufel(t,g=1):   # Löffel in die Erde, Erde fliegt
     n=int(.3*SR);x=np.arange(n)/SR;y=sosfilt(butter(2,[500,3200],'band',fs=SR,output='sos'),rng.standard_normal(n));add(fx,t,y*(np.exp(-x*22)+.7*np.exp(-((x-.17)/.05)**2)),.42*g);add(fx,t+.01,np.sin(2*np.pi*2900*x)*np.exp(-x*40),.07*g)
@@ -173,18 +230,19 @@ for k in range(9):plopp(a+.2+k*.11,.34);add(mus,a+.2+k*.11,zupf([60,64,67,72,76,
 boom(a+1.4,.9);sting(a+1.4,[60,64,67,72],1.1,.15)
 # 3) Verhör am Fenster
 quietsch(S[5]+.05,.25,.05)
-drone(S[7],E(7)-.5,49,.13);pauke(W(7,3)-.02,38,.6);kr=E(7)-.3
+pling(W(7,2)+.55,.35,1760)
 for k,m in enumerate([67,66,65,60]):add(fx,S[8]+.05+k*.2,tuba(m-19,.3 if k<3 else .7),.5)
-for k in range(10):plopp(S[8]+.5+k*.22,.13)
-sting(W(10,4),[60,64,67],.6,.09)
+for k in range(9):plopp(S[8]+.5+k*.22,.13)
+sting(W(9,4),[60,64,67],.6,.09)
 # 4) Unter der Erde
-plopp(E(11)-.6,.7);pling(E(11)-.55,.25,1760);sting(W(11,4),[50,56,59,65],1,.13)
-quietsch(S[12]+.2);quietsch(S[12]+1)
-a=S[13];plopp(a+.35,.5);klumpen(a+1.55,.8);plopp(a+1.6,.6);quietsch(a+1.75);plopp(a+2.45,.5);pling(a+2.5,.3,2093);pling(a+2.62,.3,2637)
-# 5) Graben und Funde
-for o in(.1,.9,1.7,2.4):schaufel(S[14]+o,.55)
+plopp(E(10)-.6,.7);pling(E(10)-.55,.25,1760);sting(W(10,4),[50,56,59,65],1,.13)
+quietsch(S[11]+.2);quietsch(S[11]+1)
+a=S[12];plopp(a+.35,.5);klumpen(a+1.55,.8);plopp(a+1.6,.6);quietsch(a+1.75);plopp(a+2.45,.5);pling(a+2.5,.3,2093);pling(a+2.62,.3,2637)
+# 5) Graben, Tränen, Funde
+for o in(.1,.9,1.7,2.4):schaufel(S[13]+o,.55)
+for k in range(5):plopp(S[15]+.25+k*.37,.16)
 for k in range(3):
-    a=S[15]+k*1.55;schaufel(a+.03,1);schaufel(a+.25,1);wusch(a+.42,.2,1.6);plopp(a+.5,.5)
+    a=S[16]+k*1.55;schaufel(a+.03,1);schaufel(a+.25,1);wusch(a+.42,.2,1.6);plopp(a+.5,.5)
     for j,m in enumerate([72,76,79]):add(fx,a+.56+j*.06,pl(m+[0,5,2][k],.7),.3)
 # 6) Geständnis: Spieluhr im Dreivierteltakt, bricht ab
 a=S[17]
@@ -193,14 +251,40 @@ q=(E(18)-a)/17
 for m,k in WA:add(mus,a+k*q,pl(m,1.1),.42)
 for k in range(17):add(mus,a+k*q,zupf([48,60,64,43,59,62,41,57,60,43,59,65][k%12],.6),.5 if k%3==0 else .28)
 a=S[19];klumpen(a,1.2);plopp(a+.05,.8);boom(a,.6);sting(W(19,4),[62,66,69],.6,.09)
-pling(E(21)-.45,.35,2093)
+pling(E(21)-.4,.35,2093)
 # 7) Stimme aus dem Topf
-drone(S[22]+.3,S[23]+.3,46,.2);a=S[23]
-for k in range(4):klumpen(a-.35+k*.12,.35)
-for k,m in enumerate([88,91,95,100]):add(fx,W(23,3)+.25+k*.09,pl(m,1.2),.16)
-a=S[24];boom(a,1.1);sting(a,[45,51,54,60],1.8,.2)
-for k in range(12):add(mus,a+.5+k*.36,zupf([45,52,51,52,45,53,52,48][k%8],.6),.9);add(mus,a+.68+k*.36,marimba([69,72,75,72,69,77,76,72][k%8]),.28)
-quietsch(a+1.1,.5,.06);plopp(a+1.6,.5);plopp(T-.75,.6);boom(T-.5,1)
+drone(S[22]+.3,E(23)-.3,46,.18)
+for k in range(4):klumpen(S[23]-.35+k*.12,.35)
+for k in range(8):klumpen(E(23)-.5+k*.06,.6)
+# 8) Das Lied: eigener Tanzrhythmus, 120 Schläge pro Minute, 36 Schläge
+lied=np.zeros(N);a=S[24]
+def tisch(m,d=.22):   # Blech
+    return saege(m,d,.3)+saege(m+.08,d,.3)*.6
+plopp(a,.9);boom(a,1.1);klumpen(a,1.3);wusch(a,.4,3)
+AKK=[(48,[64,67,72])]*4+[(48,[64,67,72])]*4+[(43,[62,67,71])]*2+[(48,[64,67,72])]*2
+SCH=[48]*8+[43]*2+[48]*2+[53]*4+[43]*2+[48]*2+[48]*4+[43]*4+[53]*2+[48]*2+[43]*2+[48]*2   # Basston je Schlag
+SCH=[48]*4+[48]*4+[43]*2+[48]*2+[53]*4+[43]*2+[48]*2+[48]*4+[43]*4+[53]*2+[48]*2+[43]*2+[48]*2
+DR={48:[64,67,72],43:[62,67,71],53:[65,69,72]}
+for n,ba in enumerate(SCH):
+    t=a+n*.5
+    add(lied,t,kick(),1.0)
+    for o,v in((0,.5),(.25,.9),(.375,.7)):add(lied,t+o,shaker(),v*1.5)
+    if n%2:add(lied,t,klatsch(),.8)
+    add(lied,t,zupf(ba-12+(7 if n%2 else 0),.45),1.3)
+    for o in(.25,.375):
+        for m in DR[ba]:add(lied,t+o,zupf(m,.2),.34)
+for n0 in(0,4):pass
+for t,m,d in((0,67,.2),(.25,67,.2),(.5,72,.2),(.75,76,.2),(1,79,.45),(1.5,76,.2),(1.75,79,.2)):add(lied,a+t,tisch(m,d),.3)
+for z,ph in((1,[(3.5,79,.1),(3.75,76,.1)]),(3,[(1.75,76,.1),(1.875,79,.1),(3.75,83,.1),(3.875,86,.1)]),(4,[(1.5,76,.2),(1.75,79,.2),(3.0,84,.12),(3.25,84,.12),(3.5,88,.4)])):
+    for t,m,d in ph:add(lied,a+2+(z-1)*4+t,tisch(m,d),.28)
+lz=np.ones(N);zone(lz,S[27],E(28),.45);fx+=lied*.62*glatt(lz)
+a=S[29];kr=int(.4*SR);boom(a,.7)
+for k,m in enumerate([72,76,79,84]):add(mus,W(29,3)+.3+k*.1,pl(m,1.1),.3)
+# 9) Schluss: Omas Schatten
+a=S[30];boom(a,1);drone(a+.2,T-.3,46,.16)
+for k in range(5):pauke(a+.9+k*.62,36,.75)
+for k in range(9):add(mus,a+.4+k*.5,zupf([45,52,51,52][k%4],.6),.8)
+pling(a+2.9,.45,2637);pling(a+3.0,.35,3136);boom(T-.5,1)
 # Musik und Effekte leiser, solange gesprochen wird
 k=int(.12*SR);on=(np.convolve(np.abs(voice),np.ones(k)/k,'same')>.008).astype(float);k=int(.18*SR);duck=np.convolve(on,np.hanning(k)/np.hanning(k).sum(),'same')
 gg=np.ones(N)  # unter Günthers tiefer Stimme Bass fast weg
