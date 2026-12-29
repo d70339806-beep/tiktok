@@ -28,6 +28,8 @@ Folgen 006 und 007: nichts ändern, nur beobachten; Uhrzeit fest auf 10 Uhr, dam
 1. Haken: abwechselnd überraschender wahrer Fakt (wie 005) und dramatische Szene (wie 004). Messen: Sehdauer, sonst Aufrufe nach 48 Stunden.
 2. Schlussfrage: abwechselnd Entscheidung zwischen zwei Antworten („Team Bernd oder Team Eichhörnchen?“) und offene Frage. Messen: Kommentare pro Aufruf.
 
+Achtung: Ab Folge 009 ist die Optik 3D statt 2D (Wunsch des Besitzers). Das ist die größte Änderung überhaupt, deshalb 001 bis 008 (2D) und ab 009 (3D) getrennt auswerten und Unterschiede nicht Haken oder Schlussfrage zuschreiben.
+
 ## Folgenideen (Vorschläge, vorher mit dem Seriengedächtnis abgleichen)
 1. **006 Der Wintervorrat:** löst den Cliffhanger. Das Eichhörnchen frisst Erika nicht, es vergräbt sie als Vorrat im Blumentopf. Bernd muss den Club verlassen und graben. Pointe: Das Eichhörnchen hat vergessen, wo sie liegt (Eichhörnchen finden wirklich nicht alle Verstecke wieder). Neu: Blumentopf im Querschnitt. Cliffhanger: Unter der Erde liegt noch jemand.
 2. **Oma sucht ihr Gebiss:** neuer Ort Badezimmer. Oma ist nur Schatten und Pantoffeln. Kevin muss das Gebiss ins Glas zurückbringen, aber es will nicht mehr zurück. Cliffhanger: Im Glas liegt schon ein anderes Gebiss.

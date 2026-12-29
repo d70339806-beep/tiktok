@@ -3,7 +3,18 @@ Alles liegt im Branch `videos`. Fertige Videos: `videos/obstdrama-NNN.mp4`, Quel
 
 **Zuerst auch STRATEGIE.md lesen und die Erkenntnisse in der neuen Folge umsetzen.**
 
-## Neue Folge bauen
+## AB FOLGE 009: 3D-OPTIK (Wunsch des Besitzers vom 29.12.2026, gilt für alle weiteren Folgen)
+Kein 2D mehr. Klappt 3D einmal nicht, nicht ersatzweise 2D posten, sondern den Grund melden.
+1. Ordner anlegen: `mkdir folgen/NNN`, `audio.py` aus der letzten Folge kopieren und umschreiben (Ton wie bisher mit `werkzeug/ton.sh`), dazu `werkzeug/3d/vorlage/page.html` als Startpunkt für die Bilder (Probeszene mit fünf Einstellungen).
+2. `werkzeug/3d/figuren.js`: `FIG.erika() bernd() kevin() guenther() waldemar() dietmar() zitrone() holger() papafrita() oma() gebiss(gold)`. Ursprung am Boden, Blick nach +z, 3 Einheiten = Erika. Kevin trägt Günther als Kind (`k.add(h)`, y 2.4). In jedem Bild `figur.tick({t,m,redet,look,lookY,dreh,bl,weit,rot,sad,sw,neig})`: m = Mundöffnung, redet = diese Figur spricht, look -1..1, weit = aufgerissene Augen, rot = Wangen, sad = trauriger Mund, sw = Schweiß. Extras: Waldemar `hut` 0..1 und `nackt`, Erika `keim:0`, Günther `blink`/`aus`. Gebiss: `tick({auf:0..1})`.
+   Noch nicht in 3D gebaut: Eichhörnchen, Trauben, Regenwurm, Mixer, Toaster. Bei Bedarf mit `FIG.hilfe` (add, mat, lathe, rohr, auge, mund, braue, vorn …) ergänzen und in figuren.js lassen.
+3. `werkzeug/3d/buehne.js`: `B3.szene({bg,licht,kraft,umwelt,von})`, `ORT.kueche(S,{nacht,dose,fenster,regal})`, `GLAS()`, `B3.tex()` für beschriftete Flächen, `B3.bild(S,kameraPos,ziel,brennweite,wackeln,t)`, danach `untertitel(s,t)` und `text(…)` für scharfe 2D-Schrift darüber. Neue Orte dort als `ORT.name` anlegen. Titel- und Endbild ebenfalls mit 3D-Figuren.
+4. Kamera: Brennweite 30 bis 32, Abstand 14 bis 20. Zwei Figuren nebeneinander brauchen Abstand 18 bis 20, sonst sind sie angeschnitten. Köpfe unter y 720 halten (Untertitel). Räumlichkeit nutzen: langsame Fahrten, Schwenks, Vordergrund, Licht wechseln (Nacht, Kerzen, Feuerwerk).
+5. Standbilder: im Folgenordner `python3 ../../werkzeug/3d/r3.py p ZEIT …`. Fehler im Skript erscheinen als FEHLER/KONSOLE.
+6. Video: `nohup werkzeug/video3.sh NNN > video.log 2>&1 &`, dann in Abständen in video.log nachsehen, bis FERTIG dasteht. Rechnet rund 0,45 s pro Bild, also 15 bis 25 Minuten. Das ist die Ausnahme von „im Vordergrund ausführen“, weil ein Aufruf höchstens 10 Minuten laufen darf. Danach gelten dieselben Prüfungen wie bisher.
+Alle übrigen Vorgaben unten (Länge, Stimmen, Textbereich, KI-Hinweis, keine Wiederholungen) bleiben gültig. Aussehen der Figuren nicht mehr ändern, nur ergänzen.
+
+## Neue Folge bauen (alter 2D-Weg, nur noch für den Ton und zum Nachschlagen)
 1. `werkzeug/setup.sh` (einmal pro Sitzung, lädt Sprachausgabe, ca. 3 Min.)
 2. `cp -r folgen/VORIGE folgen/NNN`, darin `cache/` löschen, dann anpassen:
    - `audio.py`: Drehbuch `L` (Figur, Text, Pause danach, Kamera, Flags). `*Wort*` = gelb, `AAAAH` = Schrei. Musik und Effekte unten hängen an Szenennummern `S[...]`: für jede Folge neu zuordnen und variieren.

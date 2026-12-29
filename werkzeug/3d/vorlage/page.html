@@ -1,0 +1,12 @@
+<!DOCTYPE html><meta charset="utf-8"><body><script src="../../werkzeug/3d/three.js"></script><script src="../../werkzeug/3d/figuren.js"></script><script src="../../werkzeug/3d/buehne.js"></script><script>
+const S=B3.szene({}),{add,mat,matt,lathe,rohr,grp}=FIG.hilfe,T=THREE;ORT.kueche(S,{dose:7.6,fenster:-6.6,regal:9.5});
+const b=FIG.bernd(),e=FIG.erika(),w=FIG.waldemar(),k=FIG.kevin(),h=FIG.guenther();b.position.set(-3.7,0,.2);e.position.set(-.9,0,.6);w.position.set(2.3,0,.1);w.scale.setScalar(.82);k.position.set(6.2,0,.5);h.scale.setScalar(1.25);S.add(b,e,w,k);k.add(h);
+// Einladung
+const kt=B3.tex(800,1040,(x,W,H)=>{const o=g;x.fillStyle='#fffaf0';x.fillRect(0,0,W,H);x.lineWidth=8;x.strokeStyle='#c98448';x.strokeRect(34,34,W-68,H-68);x.textAlign='center';x.fillStyle='#8d3f17';x.font='700 92px Poppins';x.fillText('EINLADUNG',400,170);x.fillStyle=K;x.font='700 64px Poppins';x.fillText('zum Schokobad',400,260);x.font='700 58px Poppins';x.fillText('31. Dezember',400,850);x.fillStyle='#e0364f';x.fillText('45 Grad!',400,930);x.fillStyle='#e0364f';x.beginPath();x.roundRect(180,480,440,240,40);x.fill();x.fillStyle='#6b3518';x.beginPath();x.ellipse(400,480,220,60,0,0,7);x.fill()});
+const ka=grp(S,4.4,1.15,1.5);add(ka,new T.BoxGeometry(1.6,2.08,.05),mat('#fff',{map:kt,roughness:.6}));
+function draw(t){const [s,i,u]=szeneBei(t),m=mundwert(t),f=(n)=>({t,m:s.who==n?m:0,redet:s.who==n});
+ b.tick({...f('B'),look:i==1?.5:i<2?.9:.8,weit:i==0&&u>1.0,rot:i<2,dreh:i<2?.35:.2});e.tick({...f('E'),look:i<2?-.9:.8,rot:i<2,dreh:i<2?-.35:.3});w.tick({...f('W'),look:i==2?-.3:-.8,hut:i==2?.35*Math.sin(Math.PI*ease(u/.7)):0,dreh:-.15});k.tick({...f('K'),look:i==3?-.7:0,lookY:i==4?1:0,froh:i==3});const gs=s.who=='G';h.position.set(0,2.4+(s.who=='K'?m*.12:0),0);h.tick({...f('G'),blink:0});
+ const kk=i==2?ease((u-.3)/.35):i>2?1:0;ka.visible=kk>0;ka.scale.setScalar(Math.max(.001,kk));ka.rotation.set(-.1,-.15+.1*Math.sin(t*2),.06);
+ const q=ease(u/s.d),L=(a,b)=>a.map((v,j)=>v+(b[j]-v)*q),C=[[[-3.0,3.2,20.5],[-2.6,3.1,18.5],[-2.35,3.0,0],[-2.35,2.9,0]],[[-4.2,3.4,16],[-3.6,3.3,13.5],[-3.0,3.3,0],[-3.3,3.2,0]],[[.4,3.4,19],[1.6,3.2,16],[1.4,2.7,0],[2.1,2.5,0]],[[5.6,3.4,17],[6.0,3.3,15.5],[6.0,2.9,0],[6.1,2.9,0]],[[6.1,3.5,15.5],[6.2,3.8,11],[6.15,3.0,0],[6.2,3.3,0]]][Math.min(4,i)];
+ B3.bild(S,L(C[0],C[1]),L(C[2],C[3]),32);untertitel(s,t);text('Stimmen: KI-generiert',540,196,36,'#fff',10)}
+</script>
